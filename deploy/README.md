@@ -1,6 +1,6 @@
 # Deploying kit-recolor
 
-Only the paint tool goes online (`paint.html`, `recolor.js`, `style.css`), without the menu link to the 3D viewer: the model in that page is a Bandai/Sunrise design, so it stays off the site and this repository stays private. It runs in one small container (`kit-recolor:local`) on a VPS that already has a Caddy container terminating TLS for other sites. The container joins that Caddy's Docker network as `kit-recolor:80` and publishes no host port. Photos and paint stay in each visitor's browser, so there is no data to back up here.
+Only the paint tool goes online (`paint.html`, `recolor.js`, `style.css`), without the menu link to the 3D viewer: the model in that page is a Bandai/Sunrise design, so it stays off the site. It runs in one small container (`kit-recolor:local`) on a VPS that already has a Caddy container terminating TLS for other sites. The container joins that Caddy's Docker network as `kit-recolor:80` and publishes no host port. Photos and paint stay in each visitor's browser, so there is no data to back up here.
 
 | What | Where |
 | --- | --- |
