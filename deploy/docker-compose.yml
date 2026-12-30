@@ -1,0 +1,23 @@
+# Kit recolor on a VPS behind an existing Caddy container: see README.md.
+name: kit-recolor
+
+services:
+  kit-recolor:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: kit-recolor:local
+    restart: unless-stopped
+    # Not published on any host port: Caddy reaches it as kit-recolor:80 over
+    # its own Docker network.
+    networks:
+      caddy:
+        aliases:
+          - kit-recolor
+    mem_limit: 64m
+    cpus: 0.5
+
+networks:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK:-medic-quickcomm_default}

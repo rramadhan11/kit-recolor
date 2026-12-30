@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cat Foto Kit | Gundam Color Lab</title>
+  <link rel="stylesheet" href="style.css?v=1" />
+  <style>
+    main{display:grid;grid-template:"opts opts side" auto "rail stage side" minmax(0,1fr) "foot foot foot" auto / 88px minmax(0,1fr) 164px;min-height:0}
+    .opts{grid-area:opts;display:flex;align-items:flex-end;gap:10px 22px;min-height:68px;padding:10px 16px}
+    .group{display:grid;gap:5px}
+    .group>span,.group>p{display:flex;align-items:center;gap:4px;min-height:17px;white-space:nowrap}
+    kbd{font:11px/1 "Helvetica Neue",Arial,sans-serif;color:var(--soft);border:1px solid var(--plastic);border-radius:3px;padding:2px 4px;min-width:17px;text-align:center}
+    .group>span kbd:first-of-type{margin-left:4px}
+    .switch{display:flex}
+    .switch button{min-height:32px;padding:0 11px;background:none;border:1.5px solid var(--ink);margin-left:-1.5px;white-space:nowrap}
+    .switch button:first-child{margin-left:0;border-radius:3px 0 0 3px}
+    .switch button:last-child{border-radius:0 3px 3px 0}
+    .switch button:hover{background:#fff}
+    .switch button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+    .switch button:focus-visible{position:relative}
+
+    /* sliders: the track shows what the value does */
+    input[type=range]{appearance:none;width:116px;height:32px;margin:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat;cursor:pointer}
+    #size{background:linear-gradient(to bottom right,transparent 50%,var(--plastic) 51%) center/100% 14px no-repeat}
+    #soft{background:linear-gradient(90deg,var(--ink),transparent) center/100% 10px no-repeat}
+    input[type=range]::-webkit-slider-thumb{appearance:none;width:9px;height:22px;border:0;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--paper)}
+    input[type=range]::-moz-range-thumb{width:9px;height:22px;border:0;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--paper)}
+
+    .rail{grid-area:rail;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:16px;padding:8px 0 12px;overflow:auto}
+    #tools{display:grid;gap:14px}
+    #tools button{display:grid;justify-items:center;gap:6px;padding:4px 0;width:76px;background:none;border:0;border-radius:3px}
+    #tools i{width:40px;height:40px;border-radius:50%;background:#bfc4c7;box-shadow:inset 0 0 0 1px #0003}
+    #tools span{padding:2px 6px;border-radius:3px}
+    #tools button:hover span{background:#fff}
+    #tools button[aria-pressed=true] span{background:var(--ink);color:var(--paper)}
+    #tools [data-id=brush] i{background:var(--c)}
+    #tools [data-id=pen] i{background:linear-gradient(135deg,transparent 47%,var(--c) 47.5% 52.5%,transparent 53%) #bfc4c7}
+    #tools [data-mode=matte] i{background:radial-gradient(circle at 36% 30%,#d3d7d9,#9da3a7)}
+    #tools [data-mode=glossy] i{background:radial-gradient(circle at 36% 30%,#fff 14%,#b9bfc2 24%,#7f868b)}
+    #tools [data-id=eraser] i{background:none;box-shadow:none;border:2px dashed var(--soft)}
+
+    .stage{grid-area:stage;display:flex;min-width:0;min-height:0;background:var(--desk)}
+    #scroller{position:relative;flex:1;min-width:0;min-height:0;overflow:auto;display:grid;place-items:safe center}
+    #sheet{position:relative;touch-action:pinch-zoom;cursor:none;background:#fff;box-shadow:0 1px 4px #0004}
+    #sheet canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+    #sheet.pen{cursor:crosshair}
+    #scroller.pan,#scroller.pan #sheet{cursor:grab}
+    #scroller.pan:active,#scroller.pan:active #sheet{cursor:grabbing}
+    #ring{position:fixed;border:1.5px solid #fff;outline:1px solid #000a;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:none}
+    #drop{position:relative;display:grid;align-content:end;gap:6px;width:min(440px,calc(100% - 32px));aspect-ratio:4/3;padding:24px;background:#fff;box-shadow:0 1px 4px #0004}
+    #drop:hover,#drop:focus-within{outline:2px solid var(--ink);outline-offset:4px}
+    #drop b{font-size:30px;line-height:1.05}
+    #drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+
+    aside{grid-area:side;display:flex;flex-direction:column;gap:12px;padding:12px 16px 16px 12px;overflow:auto}
+    #colorName{margin:0;font-size:22px;line-height:1.1}
+    #palette{grid-template-columns:1fr 1fr}
+
+    .foot{grid-area:foot;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;min-height:52px;padding:8px 16px}
+    .foot label{display:flex;align-items:center;gap:8px;margin-left:auto}
+    .foot kbd,.foot .note{white-space:nowrap}
+
+    @media(max-width:700px){
+      main{grid-template:"stage" 56dvh "rail" auto "opts" auto "side" auto "foot" auto / minmax(0,1fr)}
+      .rail{flex-direction:row;padding:10px 14px;overflow:visible}
+      #tools{display:flex;gap:4px}
+      #tools button{width:auto;min-width:62px}
+      .opts,.foot{padding:8px 14px}
+      .opts{flex-wrap:wrap;min-height:0}
+      aside{padding:12px 14px;overflow:visible}
+      #palette{grid-template-columns:repeat(6,1fr)}
+      .foot label{margin-left:0}
+      kbd,#penHint,#panHint{display:none}      /* keyboard hints */
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gundam Color Lab</h1>
+    <nav><a href="paint.html" aria-current="page">Cat foto kit</a><a href="index.html">Penampil 3D</a></nav>
+    <span id="status" role="status"></span>
+    <button class="btn" id="export">Simpan PNG</button>
+  </header>
+  <main>
+    <section class="opts" aria-label="Pengaturan alat">
+      <label class="group"><span>Ukuran <kbd>-</kbd><kbd>+</kbd></span><input type="range" id="size" min="1" max="160" aria-label="Ukuran" /></label>
+      <label class="group" id="softRow"><span>Tepi lembut</span><input type="range" id="soft" min="0" max="100" value="30" /></label>
+      <div class="switch" id="modes"></div>
+      <div class="group" id="finishBox"><p class="note">Sapukan di foto, atau</p><button class="btn" id="coatAll">Terapkan ke semua cat</button></div>
+      <p class="note" id="penHint">Tahan <kbd>Shift</kbd> saat menarik pen untuk garis lurus.</p>
+    </section>
+    <section class="rail" aria-label="Alat">
+      <div id="tools"></div>
+      <button class="quiet" id="undo">Urungkan</button>
+    </section>
+    <section class="stage">
+      <div id="scroller">
+        <label id="drop"><b>Pilih foto kit kamu</b><span class="note">Klik atau tarik foto ke sini. Foto tetap di browser ini, tidak diunggah.</span>
+          <input type="file" id="file" accept="image/*" /></label>
+        <div id="sheet" hidden></div>
+      </div>
+    </section>
+    <aside aria-label="Warna">
+      <div><h2 id="colorName"></h2><p class="note" id="colorNote"></p></div>
+      <div class="runner" id="palette"></div>
+      <label class="free">Warna bebas <input type="color" id="custom" value="#397be5" /></label>
+    </aside>
+    <section class="foot" aria-label="Tampilan ini">
+      <div class="switch" id="tabs"></div>
+      <button class="quiet" id="replace">Ganti foto</button>
+      <button class="quiet" id="reset">Reset semua</button>
+      <label>Zoom <input type="range" id="zoom" min="1" max="6" step="any" value="1" aria-label="Zoom" /><kbd>⌘/Ctrl + scroll</kbd></label>
+      <span class="note" id="panHint"><kbd>Spasi</kbd> geser</span>
+    </section>
+  </main>
+  <div id="ring"></div>
+  <script src="recolor.js?v=3"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const MAX_SIDE = 1600, UNDO_LIMIT = 20, MARGIN = 32;
+    const TABS = { front: 'Depan', side: 'Samping', back: 'Belakang' };
+    const COLORS = {
+      '#ffffff': 'Putih', '#397be5': 'Biru', '#e3444b': 'Merah', '#ffc94d': 'Kuning', '#202938': 'Biru tua', '#778497': 'Abu-abu',
+      '#56d99a': 'Hijau', '#9b62dc': 'Ungu', '#ff8b36': 'Oranye', '#31c6c8': 'Toska', '#f5a6c8': 'Merah muda', '#000000': 'Hitam',
+    };
+    // What the user draws. `paint` (what is shown) is computed from color + coat by Recolor.render.
+    const LAYERS = ['color', 'coat', 'ink'];
+    const TOOLS = {
+      brush: { name: 'Cat', size: 36, color: '#397be5' },
+      pen: { name: 'Pen', size: 3, color: '#000000' },
+      finish: { name: 'Finishing', size: 60, mode: 'matte', modes: { matte: 'Matte', glossy: 'Glossy', none: 'Tanpa' } },
+      eraser: { name: 'Hapus', size: 36, mode: 'paint', modes: { paint: 'Cat & finishing', ink: 'Garis pen' } },
+    };
+    const views = {};           // tab id -> { photo, w, h, lum, ref, base, paint, ...LAYERS, undo, painted }
+    let active = 'front', tool = TOOLS.brush;
+
+    const makeCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const say = (text, isError = false) => { $('status').textContent = text; $('status').classList.toggle('error', isError); };
+    const toBlob = (canvas, type, quality) => new Promise((ok, no) =>
+      canvas.toBlob(b => b ? ok(b) : no(new Error('toBlob failed')), type, quality));
+
+    // ---- storage: IndexedDB, because photos do not fit in localStorage's 5 MB ----
+    const dbReady = new Promise((ok, no) => {
+      const req = indexedDB.open('photo-paint', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('views');
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => no(req.error);
+    });
+    async function store(mode, action) {
+      const tx = (await dbReady).transaction('views', mode);
+      const req = action(tx.objectStore('views'));
+      return new Promise((ok, no) => { tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => no(tx.error); });
+    }
+    let pending = 0, saving = Promise.resolve();
+    function save(id) {
+      pending++;
+      say('Menyimpan…');
+      saving = saving.then(async () => {
+        const v = views[id];
+        const record = { photo: v.photo, painted: v.painted };
+        for (const name of LAYERS) record[name] = await toBlob(v[name], 'image/png');
+        await store('readwrite', s => s.put(record, id));
+        pending--;
+        if (!pending) say('Tersimpan di browser ini');
+      }).catch(err => {
+        pending--;
+        console.error(err);
+        say('Gagal menyimpan. Unduh hasilnya lewat Simpan PNG.', true);
+      });
+    }
+    addEventListener('beforeunload', e => { if (pending) e.preventDefault(); });
+
+    // ---- views ----
+    async function buildView(blob) {
+      const bitmap = await createImageBitmap(blob);
+      const k = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+      const w = Math.round(bitmap.width * k), h = Math.round(bitmap.height * k);
+      const base = makeCanvas(w, h), ctx = base.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      const photo = k < 1 ? await toBlob(base, 'image/jpeg', 0.92) : blob;
+      const img = ctx.getImageData(0, 0, w, h), lum = Recolor.luminance(img.data);
+      const ref = Recolor.refMap(img.data, lum, w, h);
+      for (let i = 0, p = 0; i < lum.length; i++, p += 4)
+        img.data[p] = img.data[p + 1] = img.data[p + 2] = Recolor.toGray(lum[i]);
+      ctx.putImageData(img, 0, 0);
+      const v = { photo, w, h, lum, ref, base, paint: makeCanvas(w, h), undo: [], painted: false };
+      for (const name of LAYERS) {
+        v[name] = makeCanvas(w, h);
+        v[name].getContext('2d', { willReadFrequently: name !== 'ink' });
+      }
+      return v;
+    }
+    async function loadLayers(v, saved) {
+      // The first version saved only the shaded result, as `paint`.
+      const blobs = { ...saved, color: saved.color ?? saved.paint };
+      for (const name of LAYERS)
+        if (blobs[name]) v[name].getContext('2d').drawImage(await createImageBitmap(blobs[name]), 0, 0);
+      v.painted = saved.painted;
+      render(v, 0, 0, v.w, v.h);
+    }
+    async function openPhoto(file) {
+      const id = active;
+      if (!file) return;
+      say('Membuka foto…');
+      try { views[id] = await buildView(file); }
+      catch (err) { console.error(err); return say('Foto tidak bisa dibaca. Coba file JPG atau PNG.', true); }
+      save(id);
+      show(active);
+    }
+    function show(id) {
+      active = id;
+      const v = views[id];
+      $('drop').hidden = !!v; $('sheet').hidden = !v; $('ring').style.display = 'none';
+      $('sheet').replaceChildren(...(v ? [v.base, v.paint, v.ink] : []));
+      for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.id === id);
+      refresh();
+    }
+    function refresh() {
+      const v = views[active];
+      for (const id of ['reset', 'replace', 'export', 'coatAll']) $(id).disabled = !v;
+      $('undo').disabled = !v?.undo.length;
+      for (const b of $('tools').children) {
+        const { color, mode } = TOOLS[b.dataset.id];
+        b.setAttribute('aria-pressed', TOOLS[b.dataset.id] === tool);
+        b.style.setProperty('--c', color ?? '');
+        b.dataset.mode = mode ?? '';
+      }
+      for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.id === tool.mode);
+      for (const b of $('palette').children) b.setAttribute('aria-pressed', b.dataset.color === tool.color);
+      $('custom').toggleAttribute('data-on', !!tool.color && !COLORS[tool.color]);
+      $('colorName').textContent = tool.color ? COLORS[tool.color] ?? 'Warna bebas' : 'Warna';
+      $('colorNote').textContent = tool.color ?? 'Pilih untuk mengecat';
+      if (!v) return;
+      const box = $('scroller');
+      const width = v.w * Math.min((box.offsetWidth - MARGIN) / v.w, (box.offsetHeight - MARGIN) / v.h) * $('zoom').value;
+      $('sheet').style.width = width + 'px';
+      $('sheet').style.height = width * v.h / v.w + 'px';
+    }
+
+    // ---- painting ----
+    function render(v, x, y, w, h) {
+      const left = Math.max(0, Math.floor(x)), top = Math.max(0, Math.floor(y));
+      w = Math.min(v.w, Math.ceil(x + w)) - left; h = Math.min(v.h, Math.ceil(y + h)) - top;
+      if (w <= 0 || h <= 0) return;
+      const [color, coat] = ['color', 'coat'].map(name =>
+        v[name].getContext('2d').getImageData(left, top, w, h).data);
+      const img = new ImageData(w, h);
+      Recolor.render(v.lum, v.ref, v.w, left, top, w, h, color, coat, img.data);
+      v.paint.getContext('2d').putImageData(img, left, top);
+    }
+
+    // How a stroke changes the layers: [layer, compositing, fill]
+    function strokeOps() {
+      if (tool === TOOLS.brush) return [['color', 'source-over', `rgb(${Recolor.paintable(tool.color)})`]];
+      if (tool === TOOLS.pen) return [['ink', 'source-over', tool.color]];
+      const wipe = name => [name, 'destination-out', '#000'];
+      if (tool === TOOLS.eraser) return tool.mode === 'ink' ? [wipe('ink')] : [wipe('color'), wipe('coat')];
+      if (tool.mode === 'none') return [wipe('coat')];
+      return [['coat', 'source-over', tool.mode === 'glossy' ? '#fff' : '#000']];
+    }
+    const grow = (box, x0, y0, x1, y1) => {
+      box.x0 = Math.min(box.x0, x0); box.y0 = Math.min(box.y0, y0);
+      box.x1 = Math.max(box.x1, x1); box.y1 = Math.max(box.y1, y1);
+    };
+    const emptyBox = () => ({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+
+    const stamp = makeCanvas(1, 1), stampCtx = stamp.getContext('2d', { willReadFrequently: true });
+    function dab(x, y, box) {
+      const { v, r, ops } = stroke;
+      stamp.width = stamp.height = Math.ceil(r * 2);     // resizing also clears it
+      const left = Math.round(x - r), top = Math.round(y - r);
+      const g = stampCtx.createRadialGradient(r, r, r * (1 - $('soft').value / 100) * 0.98, r, r, r);
+      g.addColorStop(0, '#000'); g.addColorStop(1, '#0000');
+      stampCtx.fillStyle = g;
+      stampCtx.fillRect(0, 0, stamp.width, stamp.height);
+      stampCtx.globalCompositeOperation = 'source-in';
+      for (const [name, how, fill] of ops) {
+        stampCtx.fillStyle = fill;
+        stampCtx.fillRect(0, 0, stamp.width, stamp.height);
+        const ctx = v[name].getContext('2d');
+        ctx.globalCompositeOperation = how;
+        ctx.drawImage(stamp, left, top);
+      }
+      grow(box, left, top, left + stamp.width, top + stamp.height);
+    }
+    function inkLine(x0, y0, x1, y1, box) {
+      const { v, r, ops: [[name, how, fill]] } = stroke, ctx = v[name].getContext('2d');
+      Object.assign(ctx, { globalCompositeOperation: how, strokeStyle: fill, lineWidth: r * 2, lineCap: 'round' });
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      grow(box, Math.min(x0, x1) - r - 1, Math.min(y0, y1) - r - 1, Math.max(x0, x1) + r + 1, Math.max(y0, y1) + r + 1);
+    }
+
+    // An undo step is a copy of the touched layers, cut to the area that changed.
+    const copyLayers = (v, names) =>
+      cut(v, Object.fromEntries(names.map(name => [name, v[name]])), { x0: 0, y0: 0, x1: v.w, y1: v.h });
+    function cut(v, sources, box) {
+      const x = Math.max(0, Math.floor(box.x0)), y = Math.max(0, Math.floor(box.y0));
+      const w = Math.max(1, Math.min(v.w, Math.ceil(box.x1)) - x), h = Math.max(1, Math.min(v.h, Math.ceil(box.y1)) - y);
+      const layers = {};
+      for (const [name, from] of Object.entries(sources)) {
+        layers[name] = makeCanvas(w, h);
+        layers[name].getContext('2d').drawImage(from, -x, -y);
+      }
+      return { x, y, w, h, layers };
+    }
+    function pushUndo(v, step) {
+      v.undo.push(step);
+      if (v.undo.length > UNDO_LIMIT) v.undo.shift();
+    }
+    function putBack(v, { x, y, w, h, layers }) {
+      let redraw = false;       // ink sits on top and is not part of the computed paint
+      for (const [name, copy] of Object.entries(layers)) {
+        const ctx = v[name].getContext('2d');
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.clearRect(x, y, w, h);
+        ctx.drawImage(copy, x, y);
+        if (name !== 'ink') redraw = true;
+      }
+      if (redraw) render(v, x, y, w, h);
+    }
+
+    let stroke = null;          // { v, id, pointer, x, y, r, ops, before, box, from }
+    const toPhoto = (v, e) => {
+      const box = v.paint.getBoundingClientRect(), k = v.w / box.width;
+      return { x: (e.clientX - box.left) * k, y: (e.clientY - box.top) * k, r: Math.max(0.5, tool.size / 2 * k) };
+    };
+    const showBox = (v, b) => { grow(stroke.box, b.x0, b.y0, b.x1, b.y1); if (tool !== TOOLS.pen) render(v, b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); };
+    $('sheet').addEventListener('pointerdown', e => {
+      if (stroke || e.button) return;
+      const v = views[active], p = toPhoto(v, e), box = emptyBox();
+      $('sheet').setPointerCapture(e.pointerId);
+      const ops = strokeOps();
+      stroke = { v, id: active, pointer: e.pointerId, ...p, from: p, ops, before: copyLayers(v, ops.map(op => op[0])), box: emptyBox() };
+      if (tool === TOOLS.pen) inkLine(p.x, p.y, p.x, p.y, box); else dab(p.x, p.y, box);
+      showBox(v, box);
+    });
+    $('sheet').addEventListener('pointermove', e => {
+      if (stroke?.pointer !== e.pointerId) return;
+      const box = emptyBox();
+      if (tool === TOOLS.pen && e.shiftKey) {
+        // straight line: redraw it from the start point each time
+        const { x, y } = toPhoto(stroke.v, e);
+        putBack(stroke.v, stroke.before);
+        inkLine(stroke.from.x, stroke.from.y, x, y, box);
+        Object.assign(stroke, { x, y });
+      } else for (const m of e.getCoalescedEvents?.() ?? [e]) {
+        const { x, y } = toPhoto(stroke.v, m);
+        if (tool === TOOLS.pen) { inkLine(stroke.x, stroke.y, x, y, box); Object.assign(stroke, { x, y }); continue; }
+        const dist = Math.hypot(x - stroke.x, y - stroke.y), step = Math.max(1, stroke.r / 4);
+        if (dist < step) continue;
+        const n = Math.floor(dist / step), sx = (x - stroke.x) / dist * step, sy = (y - stroke.y) / dist * step;
+        for (let i = 0; i < n; i++) dab(stroke.x += sx, stroke.y += sy, box);
+      }
+      if (box.x1 > box.x0) showBox(stroke.v, box);
+    });
+    $('sheet').addEventListener('pointerup', e => {
+      if (stroke?.pointer !== e.pointerId) return;
+      const { v, id, before, box } = stroke;
+      pushUndo(v, cut(v, before.layers, box));
+      stroke = null;
+      v.painted = true;
+      refresh();
+      save(id);
+    });
+    // A second finger starts a pinch zoom: the browser cancels the stroke, so take it back.
+    $('sheet').addEventListener('pointercancel', e => {
+      if (stroke?.pointer !== e.pointerId) return;
+      putBack(stroke.v, stroke.before);
+      stroke = null;
+    });
+    addEventListener('pointermove', e => {
+      const on = e.pointerType !== 'touch' && !spaceHeld && tool !== TOOLS.pen && $('sheet').contains(e.target);
+      const ring = $('ring').style;
+      ring.display = on ? 'block' : 'none';
+      ring.left = e.clientX + 'px'; ring.top = e.clientY + 'px';
+    });
+
+    // ---- zoom and pan ----
+    // Trackpad pinch also arrives as ctrl + wheel, on Mac too.
+    $('scroller').addEventListener('wheel', e => {
+      if (!(e.metaKey || e.ctrlKey) || !views[active]) return;
+      e.preventDefault();
+      const old = $('sheet').getBoundingClientRect();
+      const delta = Math.max(-50, Math.min(50, e.deltaY * (e.deltaMode ? 16 : 1)));
+      $('zoom').value *= Math.exp(-delta * 0.005);
+      refresh();
+      // keep the point under the cursor in place
+      const now = $('sheet').getBoundingClientRect(), k = now.width / old.width;
+      $('scroller').scrollLeft += now.left + (e.clientX - old.left) * k - e.clientX;
+      $('scroller').scrollTop += now.top + (e.clientY - old.top) * k - e.clientY;
+    }, { passive: false });
+
+    let spaceHeld = false, pan = null;      // pan: { x, y } of the last pointer position
+    const setSpace = on => {
+      spaceHeld = on;
+      if (!on) pan = null;
+      $('scroller').classList.toggle('pan', on);
+      if (on) $('ring').style.display = 'none';
+    };
+    addEventListener('keydown', e => {
+      // Only over the photo: elsewhere Space must still press the focused button.
+      if (e.code !== 'Space' || !(spaceHeld || $('scroller').matches(':hover')) || !views[active]) return;
+      e.preventDefault();
+      if (!stroke) setSpace(true);
+    });
+    addEventListener('keyup', e => {
+      if (e.code !== 'Space' || !spaceHeld) return;
+      e.preventDefault();
+      setSpace(false);
+    });
+    addEventListener('blur', () => setSpace(false));
+    // Capture phase, so the drag never reaches the brush.
+    $('scroller').addEventListener('pointerdown', e => {
+      if (!spaceHeld || e.button) return;
+      e.stopPropagation();
+      $('scroller').setPointerCapture(e.pointerId);
+      pan = { x: e.clientX, y: e.clientY };
+    }, true);
+    $('scroller').addEventListener('pointermove', e => {
+      if (!pan) return;
+      $('scroller').scrollBy(pan.x - e.clientX, pan.y - e.clientY);
+      pan = { x: e.clientX, y: e.clientY };
+    });
+    for (const type of ['pointerup', 'pointercancel']) $('scroller').addEventListener(type, () => { pan = null; });
+
+    // ---- controls ----
+    for (const [id, name] of Object.entries(TABS)) {
+      const b = Object.assign(document.createElement('button'), { textContent: name, onclick: () => show(id) });
+      b.dataset.id = id;
+      $('tabs').append(b);
+    }
+    function setTool(id) {
+      if (stroke) return;
+      tool = TOOLS[id];
+      $('modes').replaceChildren(...Object.entries(tool.modes ?? {}).map(([mode, name]) => {
+        const b = Object.assign(document.createElement('button'), { textContent: name, onclick: () => { tool.mode = mode; refresh(); } });
+        b.dataset.id = mode;
+        return b;
+      }));
+      const pen = tool === TOOLS.pen;
+      $('sheet').classList.toggle('pen', pen);
+      $('softRow').hidden = pen; $('penHint').hidden = !pen; $('finishBox').hidden = tool !== TOOLS.finish; $('modes').hidden = !tool.modes;
+      setSize(tool.size);
+      refresh();
+    }
+    function setSize(px) {
+      $('size').value = px;       // the slider rounds and keeps it in range
+      tool.size = +$('size').value;
+      $('ring').style.width = $('ring').style.height = tool.size + 'px';
+    }
+    for (const [id, { name }] of Object.entries(TOOLS)) {
+      const b = Object.assign(document.createElement('button'), { innerHTML: `<i></i><span>${name}</span>`, onclick: () => setTool(id) });
+      b.dataset.id = id;
+      $('tools').append(b);
+    }
+    $('size').oninput = e => setSize(e.target.value);
+    addEventListener('keydown', e => {
+      const way = { '-': -1, '_': -1, '+': 1, '=': 1 }[e.key];
+      if (!way || e.metaKey || e.ctrlKey || e.altKey) return;
+      setSize(tool.size + way * Math.max(1, tool.size * 0.12));
+    });
+    const pick = c => {
+      if (stroke) return;
+      if (!tool.color) setTool('brush');
+      tool.color = c; refresh();
+    };
+    for (const [c, name] of Object.entries(COLORS)) {
+      const b = Object.assign(document.createElement('button'), { title: name, onclick: () => pick(c) });
+      b.dataset.color = c; b.style.setProperty('--c', c); b.setAttribute('aria-label', name);
+      $('palette').append(b);
+    }
+    $('custom').oninput = e => pick(e.target.value);
+    $('zoom').oninput = refresh;
+    $('file').onchange = e => { openPhoto(e.target.files[0]); e.target.value = ''; };
+    $('replace').onclick = () => {
+      if (views[active].painted && !confirm('Ganti foto? Warna di tampilan ini akan hilang.')) return;
+      $('file').click();
+    };
+    const undo = () => { if (stroke || !views[active]?.undo.length) return; putBack(views[active], views[active].undo.pop()); refresh(); save(active); };
+    $('undo').onclick = undo;
+    addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z') { e.preventDefault(); undo(); } });
+    $('reset').onclick = () => {
+      const v = views[active];
+      pushUndo(v, copyLayers(v, LAYERS));
+      for (const name of LAYERS) v[name].getContext('2d').clearRect(0, 0, v.w, v.h);
+      render(v, 0, 0, v.w, v.h);
+      refresh();
+      save(active);
+    };
+    // The chosen finish on everything painted or coated so far; the photo cannot tell bare plastic from background.
+    $('coatAll').onclick = () => {
+      if (stroke) return;
+      const v = views[active], [[name, how, fill]] = strokeOps();
+      const mask = makeCanvas(v.w, v.h), m = mask.getContext('2d', { willReadFrequently: true });
+      m.drawImage(v.color, 0, 0);
+      m.drawImage(v.coat, 0, 0);
+      if (!m.getImageData(0, 0, v.w, v.h).data.some(Boolean)) return say('Belum ada bagian yang dicat.', true);
+      m.globalCompositeOperation = 'source-in';
+      m.fillStyle = fill;
+      m.fillRect(0, 0, v.w, v.h);
+      pushUndo(v, copyLayers(v, [name]));
+      const ctx = v[name].getContext('2d');
+      ctx.globalCompositeOperation = how;
+      ctx.drawImage(mask, 0, 0);
+      render(v, 0, 0, v.w, v.h);
+      refresh();
+      save(active);
+    };
+    $('export').onclick = async () => {
+      const v = views[active], out = makeCanvas(v.w, v.h), ctx = out.getContext('2d');
+      ctx.drawImage(v.base, 0, 0);
+      ctx.drawImage(v.paint, 0, 0);
+      ctx.drawImage(v.ink, 0, 0);
+      const url = URL.createObjectURL(await toBlob(out, 'image/png'));
+      Object.assign(document.createElement('a'), { href: url, download: `cat-kit-${TABS[active].toLowerCase()}.png` }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    };
+    new ResizeObserver(refresh).observe($('scroller'));
+
+    (async () => {
+      setTool('brush');
+      show(active);
+      try {
+        for (const id of Object.keys(TABS)) {
+          const saved = await store('readonly', s => s.get(id));
+          if (!saved) continue;
+          const v = await buildView(saved.photo);
+          await loadLayers(v, saved);
+          views[id] ??= v;      // never overwrite a photo opened while loading
+        }
+        show(active);
+      } catch (err) {
+        console.error(err);
+        say('Hasil sebelumnya tidak bisa dimuat.', true);
+      }
+    })();
+  </script>
+</body>
+</html>

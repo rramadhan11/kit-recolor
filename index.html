@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Penampil 3D | Gundam Color Lab</title>
+  <link rel="stylesheet" href="style.css?v=1" />
+  <style>
+    main{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
+    .stage{position:relative;min-width:0;background:var(--desk)}
+    #viewport{position:absolute;inset:0;cursor:grab}
+    #viewport:active{cursor:grabbing}
+    .stage h2{position:absolute;left:18px;top:14px;margin:0;font-size:22px;pointer-events:none}
+    .stage>.note{position:absolute;left:18px;bottom:14px;pointer-events:none}
+    .loading{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+    .loading.hidden{display:none}
+    aside{display:flex;flex-direction:column;gap:12px;padding:14px 16px 0;min-height:0}
+    #selectedName{margin:0;font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+    #palette{grid-template-columns:repeat(6,1fr)}
+    #palette button{height:42px}
+    #palette button::before{inset:7px 6px}
+    #palette button[aria-pressed=true]{background-size:3px 4px}
+    .buttons{display:flex;align-items:center;gap:18px}
+    .parts{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;margin-top:6px}
+    .parts h2{margin:0;font-size:16px}
+    #partsList{flex:1;min-height:0;overflow:auto;margin:0 -16px;padding:0 8px 12px}
+    .part-row{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:0;border-radius:3px;background:none;text-align:left}
+    .part-row:hover{background:#fff}
+    .part-row.active{background:var(--ink);color:var(--paper)}
+    .part-dot{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1px #0003;flex:none}
+    @media(max-width:700px){
+      main{grid-template-columns:minmax(0,1fr)}
+      .stage{height:56dvh}
+      .parts{flex:none}
+      #partsList{flex:none;max-height:300px}
+    }
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Gundam Color Lab</h1>
+    <nav><a href="paint.html">Cat foto kit</a><a href="index.html" aria-current="page">Penampil 3D</a></nav>
+    <span id="status" role="status">Memuat model…</span>
+  </header>
+  <main>
+    <section class="stage">
+      <div id="viewport"></div>
+      <div class="loading" id="loading">Menyiapkan model 3D…</div>
+      <h2>Wing Gundam Zero EW</h2>
+      <p class="note">Tarik untuk memutar, scroll untuk zoom, klik bagian untuk memilih.</p>
+    </section>
+    <aside>
+      <div><h2 id="selectedName">Pilih satu bagian</h2><p class="note" id="selectedMeta">Klik modelnya, atau pilih dari daftar di bawah.</p></div>
+      <div class="runner" id="palette"></div>
+      <label class="free">Warna bebas <input type="color" id="customColor" value="#397be5" /></label>
+      <div class="buttons"><button class="btn" id="resetBtn">Reset warna</button><button class="quiet" id="homeBtn">Tampilan awal</button></div>
+      <section class="parts"><h2>Bagian model</h2><div id="partsList"></div></section>
+    </aside>
+  </main>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const host = document.querySelector('#viewport');
+    const scene = new THREE.Scene();
+    scene.background = null;
+    const camera = new THREE.PerspectiveCamera(34, 1, .1, 100);
+    camera.up.set(0,1,0);
+    camera.position.set(5.5, 5.2, 15.0);
+    const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    host.appendChild(renderer.domElement);
+    const controls = new OrbitControls(camera,renderer.domElement);
+    controls.target.set(0,3.4,0); controls.enableDamping=true; controls.dampingFactor=.07;
+    controls.minDistance=4; controls.maxDistance=18; controls.maxPolarAngle=Math.PI*.86;
+    scene.add(new THREE.HemisphereLight(0xd9eaff,0x293244,2.0));
+    const key=new THREE.DirectionalLight(0xffffff,3.1); key.position.set(-4,-6,9); scene.add(key);
+    const rim=new THREE.DirectionalLight(0x79aaff,2.0); rim.position.set(5,4,5); scene.add(rim);
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(5.3,64),new THREE.MeshBasicMaterial({color:0x8d9498,transparent:true,opacity:.35}));
+    floor.rotation.x=Math.PI/2; floor.position.y=-.01; scene.add(floor);
+    const grid=new THREE.GridHelper(10,20,0x6f767a,0x8d9498); grid.position.y=0; grid.material.transparent=true; grid.material.opacity=.4; scene.add(grid);
+
+    const colors=['#f1f4f6','#397be5','#e3444b','#ffc94d','#202938','#778497','#56d99a','#9b62dc','#ff8b36','#31c6c8','#f5a6c8','#111318'];
+    const palette=document.querySelector('#palette'),custom=document.querySelector('#customColor'); let chosenColor=colors[1]; let selected=null; let model=null; const records=[];
+    const hexColor=c=>new THREE.Color(c);
+    colors.forEach((c,i)=>{const b=document.createElement('button');b.style.setProperty('--c',c);b.title=c;b.setAttribute('aria-label',`Warna ${c}`);b.setAttribute('aria-pressed',i===1);b.onclick=()=>{chosenColor=c;for(const x of palette.children)x.setAttribute('aria-pressed',x===b);custom.removeAttribute('data-on');paintSelected(c)};palette.appendChild(b)});
+    function labelFor(name){return name.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())}
+    function choose(mesh){if(!mesh)return;selected=mesh;document.querySelector('#selectedName').textContent=labelFor(mesh.name||'bagian');document.querySelector('#selectedMeta').textContent='Material: '+(mesh.userData.matName||'custom');document.querySelectorAll('.part-row').forEach(b=>b.classList.toggle('active',b.dataset.name===mesh.name));}
+    function paintSelected(color){if(!selected)return;const mats=Array.isArray(selected.material)?selected.material:[selected.material];mats.forEach(m=>{m.color.set(color);m.needsUpdate=true});selected.userData.customColor=color;document.querySelector('#selectedMeta').textContent='Dicat '+color}
+    function reset(){for(const r of records){const mats=Array.isArray(r.mesh.material)?r.mesh.material:[r.mesh.material];mats.forEach((m,i)=>{if(r.base[i])m.color.copy(r.base[i]);});delete r.mesh.userData.customColor}if(selected)choose(selected)}
+    custom.addEventListener('input',e=>{chosenColor=e.target.value;for(const x of palette.children)x.setAttribute('aria-pressed',false);custom.setAttribute('data-on','');paintSelected(chosenColor)});
+    document.querySelector('#resetBtn').onclick=reset;
+    document.querySelector('#homeBtn').onclick=()=>{camera.position.set(5.5,5.2,15.0);controls.target.set(0,3.4,0);controls.update()};
+
+    const loader=new GLTFLoader();
+    loader.load('./wing_zero_sd.glb', gltf=>{
+        model=gltf.scene; model.position.set(0,0,0);
+        model.traverse(child=>{if(!child.isMesh)return;child.name=child.name||`part_${records.length+1}`;child.castShadow=true;child.receiveShadow=true;
+          const original=Array.isArray(child.material)?child.material:[child.material];
+          // Clone per mesh so changing a color never changes another armor region.
+          const copies=original.map(m=>{const copy=m.clone();copy.side=THREE.DoubleSide;return copy});child.material=Array.isArray(child.material)?copies:copies[0];
+          child.userData.matName=original[0]?.name||'material';records.push({mesh:child,base:copies.map(m=>m.color.clone())});
+        });
+        scene.add(model); buildPartList(); document.querySelector('#loading').classList.add('hidden');document.querySelector('#status').textContent=`${records.length} bagian siap diwarnai`;
+    },undefined,error=>fail(error));
+    function buildPartList(){const list=document.querySelector('#partsList');list.replaceChildren();
+      records.forEach(({mesh})=>{const row=document.createElement('button');row.className='part-row';row.dataset.name=mesh.name;const mat=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;const dot=document.createElement('i');dot.className='part-dot';dot.style.background='#'+mat.color.getHexString();const label=document.createElement('span');label.textContent=labelFor(mesh.name);row.append(dot,label);row.onclick=()=>choose(mesh);list.append(row)});
+    }
+    function fail(err){console.error(err);document.querySelector('#loading').textContent='Model gagal dimuat. Jalankan halaman melalui server lokal agar file model dapat diakses.';document.querySelector('#status').textContent='Gagal memuat';}
+    const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null;
+    renderer.domElement.addEventListener('pointerdown',e=>down={x:e.clientX,y:e.clientY});
+    renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(model?[model]:[],true).filter(h=>h.object.isMesh);if(hits.length)choose(hits[0].object);down=null});
+    const resize=()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);resize();
+    renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+  </script>
+</body>
+</html>

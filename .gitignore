@@ -1,0 +1,6 @@
+.DS_Store
+# Blender's automatic backups, and the older model kept by hand
+*.blend[0-9]*
+/blender/backup/
+# Reference video, not project source
+/blender/*.mp4
