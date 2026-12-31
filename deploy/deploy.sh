@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ships the paint tool to the VPS, builds the image there, and restarts the site.
+# Ships both pages to the VPS, builds the image there, and restarts the site.
 # Run on your machine:
 #
 #   deploy/deploy.sh
@@ -13,12 +13,13 @@ URL=${KIT_RECOLOR_URL:-https://kit-recolor.gemps.my.id}
 ssh() { command ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4 "$@"; }
 
 cd "$(dirname "$0")/.."
-node recolor.test.js
+for test in recolor.test.js atlas.test.mjs poses.test.mjs; do node "$test"; done
 
 echo "shipping to $HOST:$DIR"
-# Only what the site needs: not the 3D viewer, its model or the Blender files. COPYFILE_DISABLE
-# keeps macOS tar from adding ._ metadata files.
-COPYFILE_DISABLE=1 tar -cf - paint.html recolor.js style.css deploy |
+# Only what the site needs: not the Wing Zero model or the Blender files. COPYFILE_DISABLE keeps
+# macOS tar from adding ._ metadata files.
+COPYFILE_DISABLE=1 tar -cf - paint.html index.html style.css recolor.js atlas.mjs paint3d.mjs poses.mjs scenes.mjs \
+  badak_robot.glb badak_ksatria.glb owl_robot.glb deploy |
   ssh "$HOST" "mkdir -p '$DIR' && tar -x -C '$DIR' --warning=no-unknown-keyword"
 
 ssh "$HOST" "cd '$DIR/deploy' && docker compose up -d --build"

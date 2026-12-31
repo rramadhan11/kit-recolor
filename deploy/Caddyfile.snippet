@@ -9,10 +9,14 @@ kit-recolor.gemps.my.id {
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-		# Inline script and style are part of the page. connect-src 'none': it cannot send photos anywhere.
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		-Server
 		-Via
 	}
+	# Inline script and style are part of the pages. connect-src 'none': the photo page cannot send photos anywhere.
+	@photo not path /index.html
+	header @photo Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	# The 3D page also loads three.js, its models, and textures inside a GLB (blob: and data:).
+	@model path /index.html
+	header @model Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	reverse_proxy kit-recolor:80
 }

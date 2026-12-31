@@ -3,36 +3,42 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Penampil 3D | Gundam Color Lab</title>
-  <link rel="stylesheet" href="style.css?v=1" />
+  <title>Cat Model 3D | Gundam Color Lab</title>
+  <link rel="stylesheet" href="style.css?v=2" />
   <style>
-    main{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
-    .stage{position:relative;min-width:0;background:var(--desk)}
+    .stage{grid-area:stage;position:relative;min-width:0;background:var(--desk)}
     #viewport{position:absolute;inset:0;cursor:grab}
     #viewport:active{cursor:grabbing}
-    .stage h2{position:absolute;left:18px;top:14px;margin:0;font-size:22px;pointer-events:none}
-    .stage>.note{position:absolute;left:18px;bottom:14px;pointer-events:none}
-    .loading{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-    .loading.hidden{display:none}
-    aside{display:flex;flex-direction:column;gap:12px;padding:14px 16px 0;min-height:0}
-    #selectedName{margin:0;font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+    #viewport.paint{cursor:none}
+    #viewport.fill{cursor:pointer}
+    #modelName{position:absolute;left:14px;top:12px;margin:0;padding:3px 8px;max-width:calc(100% - 28px);background:var(--paper);border-radius:3px;font-size:22px;line-height:1.1;overflow-wrap:anywhere;pointer-events:none}
+    #loading{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+    aside{grid-area:side;display:flex;flex-direction:column;gap:12px;padding:14px 16px 0;min-height:0}
+    #colorName{margin:0;font-size:22px;line-height:1.1}
     #palette{grid-template-columns:repeat(6,1fr)}
     #palette button{height:42px}
     #palette button::before{inset:7px 6px}
     #palette button[aria-pressed=true]{background-size:3px 4px}
-    .buttons{display:flex;align-items:center;gap:18px}
-    .parts{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;margin-top:6px}
+    .opts{flex-wrap:wrap}
+    .foot label{margin-left:0}
+    select{min-height:32px;padding:0 6px;font:inherit;color:inherit;background:none;border:1.5px solid var(--ink);border-radius:3px;cursor:pointer}
+    select:hover{background:#fff}
+    #hint{flex:1 1 180px}
+    #tools [data-id=fill] i{border-radius:3px;background:var(--c)}
+    .parts{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;margin-top:6px}
     .parts h2{margin:0;font-size:16px}
-    #partsList{flex:1;min-height:0;overflow:auto;margin:0 -16px;padding:0 8px 12px}
-    .part-row{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:0;border-radius:3px;background:none;text-align:left}
-    .part-row:hover{background:#fff}
-    .part-row.active{background:var(--ink);color:var(--paper)}
-    .part-dot{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1px #0003;flex:none}
+    #partsList{flex:1;min-height:0;overflow:auto;margin:4px -16px 0;padding:0 8px 12px}
+    #partsList button{display:block;width:100%;padding:6px 8px;border:0;border-radius:3px;background:none;text-align:left;overflow-wrap:anywhere}
+    #partsList button:hover,#partsList button.on{background:#fff}
+    @media(min-width:701px){main{grid-template-columns:88px minmax(0,1fr) 264px}}
     @media(max-width:700px){
-      main{grid-template-columns:minmax(0,1fr)}
-      .stage{height:56dvh}
+      aside{padding:12px 14px}
       .parts{flex:none}
-      #partsList{flex:none;max-height:300px}
+      #partsList{flex:none;max-height:300px;margin-inline:-14px}
+      #models{display:grid;grid-template-columns:1fr 1fr;width:100%}
+      #models button{border-radius:0}
+      #models button:nth-child(odd){margin-left:0}
+      #models button:nth-child(n+3){margin-top:-1.5px}
     }
   </style>
   <script type="importmap">
@@ -42,83 +48,461 @@
 <body>
   <header>
     <h1>Gundam Color Lab</h1>
-    <nav><a href="paint.html">Cat foto kit</a><a href="index.html" aria-current="page">Penampil 3D</a></nav>
-    <span id="status" role="status">Memuat model…</span>
+    <nav><a href="paint.html">Cat foto kit</a><a href="index.html" aria-current="page">Cat model 3D</a></nav>
+    <span id="status" role="status"></span>
   </header>
   <main>
+    <section class="opts" aria-label="Pengaturan alat">
+      <label class="group brushOnly"><span>Ukuran <kbd>-</kbd><kbd>+</kbd></span><input type="range" id="size" min="1" max="160" aria-label="Ukuran" /></label>
+      <label class="group brushOnly"><span>Tepi lembut</span><input type="range" id="soft" min="0" max="100" value="15" /></label>
+      <div class="switch brushOnly" id="modes"></div>
+      <p class="note" id="hint"></p>
+    </section>
+    <section class="rail" aria-label="Alat">
+      <div id="tools"></div>
+      <button class="quiet" id="undo">Urungkan</button>
+    </section>
     <section class="stage">
       <div id="viewport"></div>
-      <div class="loading" id="loading">Menyiapkan model 3D…</div>
-      <h2>Wing Gundam Zero EW</h2>
-      <p class="note">Tarik untuk memutar, scroll untuk zoom, klik bagian untuk memilih.</p>
+      <div id="loading">Menyiapkan model 3D…</div>
+      <h2 id="modelName"></h2>
     </section>
-    <aside>
-      <div><h2 id="selectedName">Pilih satu bagian</h2><p class="note" id="selectedMeta">Klik modelnya, atau pilih dari daftar di bawah.</p></div>
+    <aside aria-label="Warna">
+      <div><h2 id="colorName"></h2><p class="note" id="colorNote"></p></div>
       <div class="runner" id="palette"></div>
-      <label class="free">Warna bebas <input type="color" id="customColor" value="#397be5" /></label>
-      <div class="buttons"><button class="btn" id="resetBtn">Reset warna</button><button class="quiet" id="homeBtn">Tampilan awal</button></div>
-      <section class="parts"><h2>Bagian model</h2><div id="partsList"></div></section>
+      <label class="free">Warna bebas <input type="color" id="custom" value="#397be5" /></label>
+      <section class="parts"><h2>Bagian model</h2><p class="note" id="partsNote"></p><div id="partsList"></div></section>
     </aside>
+    <section class="foot" aria-label="Model">
+      <div class="switch" id="models"></div>
+      <label id="poseBox">Pose <select id="pose"></select></label>
+      <label>Latar <select id="scene"></select></label>
+      <button class="quiet" id="openFile">Buka file GLB</button>
+      <input type="file" id="file" accept=".glb,model/gltf-binary" hidden />
+      <button class="quiet" id="reset">Reset warna</button>
+      <button class="quiet" id="home">Tampilan awal</button>
+      <span class="note" id="panHint"><kbd>Spasi</kbd> + tarik untuk memutar, scroll untuk zoom</span>
+    </section>
   </main>
+  <div id="ring"></div>
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { createPainter } from './paint3d.mjs?v=5';
+    import { POSES, RIGS } from './poses.mjs?v=1';
+    import { SCENES, createBackdrop } from './scenes.mjs?v=2';
 
-    const host = document.querySelector('#viewport');
-    const scene = new THREE.Scene();
-    scene.background = null;
-    const camera = new THREE.PerspectiveCamera(34, 1, .1, 100);
-    camera.up.set(0,1,0);
-    camera.position.set(5.5, 5.2, 15.0);
-    const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    host.appendChild(renderer.domElement);
-    const controls = new OrbitControls(camera,renderer.domElement);
-    controls.target.set(0,3.4,0); controls.enableDamping=true; controls.dampingFactor=.07;
-    controls.minDistance=4; controls.maxDistance=18; controls.maxPolarAngle=Math.PI*.86;
-    scene.add(new THREE.HemisphereLight(0xd9eaff,0x293244,2.0));
-    const key=new THREE.DirectionalLight(0xffffff,3.1); key.position.set(-4,-6,9); scene.add(key);
-    const rim=new THREE.DirectionalLight(0x79aaff,2.0); rim.position.set(5,4,5); scene.add(rim);
-    const floor=new THREE.Mesh(new THREE.CircleGeometry(5.3,64),new THREE.MeshBasicMaterial({color:0x8d9498,transparent:true,opacity:.35}));
-    floor.rotation.x=Math.PI/2; floor.position.y=-.01; scene.add(floor);
-    const grid=new THREE.GridHelper(10,20,0x6f767a,0x8d9498); grid.position.y=0; grid.material.transparent=true; grid.material.opacity=.4; scene.add(grid);
+    const $ = id => document.getElementById(id);
+    const COLORS = {
+      '#ffffff': 'Putih', '#397be5': 'Biru', '#e3444b': 'Merah', '#ffc94d': 'Kuning', '#202938': 'Biru tua', '#778497': 'Abu-abu',
+      '#56d99a': 'Hijau', '#9b62dc': 'Ungu', '#ff8b36': 'Oranye', '#31c6c8': 'Toska', '#f5a6c8': 'Merah muda', '#000000': 'Hitam',
+    };
+    const MODELS = {
+      badak: { name: 'Robot badak', url: './badak_robot.glb', rig: 'badak' },
+      knight: { name: 'Badak ksatria', url: './badak_ksatria.glb', rig: 'badak' },
+      wing: { name: 'Wing Zero EW', url: './blender/wing_zero_ew_sdex.glb', rig: 'wing' },
+      owl: { name: 'Robot burung hantu', url: './owl_robot.glb', rig: 'burungHantu' },
+      own: { name: 'Model sendiri' },
+    };
+    const REACH = { all: 'Semua bagian', part: 'Satu bagian' };
+    const TOOLS = {
+      brush: { name: 'Cat', size: 36, reach: 'all', hint: 'Sapukan di model. Tarik di luar model untuk memutar.' },
+      fill: { name: 'Isi bagian', hint: 'Klik satu bagian untuk mengisinya penuh dengan warna yang dipilih.' },
+      eraser: { name: 'Hapus', size: 36, reach: 'all', hint: 'Sapukan untuk kembali ke warna asli model.' },
+    };
+    let tool = TOOLS.brush, color = '#397be5';
+    let active = null, hash = null, parts = [], ready = false;
 
-    const colors=['#f1f4f6','#397be5','#e3444b','#ffc94d','#202938','#778497','#56d99a','#9b62dc','#ff8b36','#31c6c8','#f5a6c8','#111318'];
-    const palette=document.querySelector('#palette'),custom=document.querySelector('#customColor'); let chosenColor=colors[1]; let selected=null; let model=null; const records=[];
-    const hexColor=c=>new THREE.Color(c);
-    colors.forEach((c,i)=>{const b=document.createElement('button');b.style.setProperty('--c',c);b.title=c;b.setAttribute('aria-label',`Warna ${c}`);b.setAttribute('aria-pressed',i===1);b.onclick=()=>{chosenColor=c;for(const x of palette.children)x.setAttribute('aria-pressed',x===b);custom.removeAttribute('data-on');paintSelected(c)};palette.appendChild(b)});
-    function labelFor(name){return name.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())}
-    function choose(mesh){if(!mesh)return;selected=mesh;document.querySelector('#selectedName').textContent=labelFor(mesh.name||'bagian');document.querySelector('#selectedMeta').textContent='Material: '+(mesh.userData.matName||'custom');document.querySelectorAll('.part-row').forEach(b=>b.classList.toggle('active',b.dataset.name===mesh.name));}
-    function paintSelected(color){if(!selected)return;const mats=Array.isArray(selected.material)?selected.material:[selected.material];mats.forEach(m=>{m.color.set(color);m.needsUpdate=true});selected.userData.customColor=color;document.querySelector('#selectedMeta').textContent='Dicat '+color}
-    function reset(){for(const r of records){const mats=Array.isArray(r.mesh.material)?r.mesh.material:[r.mesh.material];mats.forEach((m,i)=>{if(r.base[i])m.color.copy(r.base[i]);});delete r.mesh.userData.customColor}if(selected)choose(selected)}
-    custom.addEventListener('input',e=>{chosenColor=e.target.value;for(const x of palette.children)x.setAttribute('aria-pressed',false);custom.setAttribute('data-on','');paintSelected(chosenColor)});
-    document.querySelector('#resetBtn').onclick=reset;
-    document.querySelector('#homeBtn').onclick=()=>{camera.position.set(5.5,5.2,15.0);controls.target.set(0,3.4,0);controls.update()};
+    const say = (text, isError = false) => { $('status').textContent = text; $('status').classList.toggle('error', isError); };
+    const labelFor = name => name.replace(/[_.]+/g, ' ').trim().replace(/^\w/, c => c.toUpperCase());
 
-    const loader=new GLTFLoader();
-    loader.load('./wing_zero_sd.glb', gltf=>{
-        model=gltf.scene; model.position.set(0,0,0);
-        model.traverse(child=>{if(!child.isMesh)return;child.name=child.name||`part_${records.length+1}`;child.castShadow=true;child.receiveShadow=true;
-          const original=Array.isArray(child.material)?child.material:[child.material];
-          // Clone per mesh so changing a color never changes another armor region.
-          const copies=original.map(m=>{const copy=m.clone();copy.side=THREE.DoubleSide;return copy});child.material=Array.isArray(child.material)?copies:copies[0];
-          child.userData.matName=original[0]?.name||'material';records.push({mesh:child,base:copies.map(m=>m.color.clone())});
-        });
-        scene.add(model); buildPartList(); document.querySelector('#loading').classList.add('hidden');document.querySelector('#status').textContent=`${records.length} bagian siap diwarnai`;
-    },undefined,error=>fail(error));
-    function buildPartList(){const list=document.querySelector('#partsList');list.replaceChildren();
-      records.forEach(({mesh})=>{const row=document.createElement('button');row.className='part-row';row.dataset.name=mesh.name;const mat=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;const dot=document.createElement('i');dot.className='part-dot';dot.style.background='#'+mat.color.getHexString();const label=document.createElement('span');label.textContent=labelFor(mesh.name);row.append(dot,label);row.onclick=()=>choose(mesh);list.append(row)});
+    // ---- scene ----
+    const host = $('viewport'), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, .05, 500);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.NeutralToneMapping;      // keeps paint close to the colour picked from the palette
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;               // only aim() changes the shadows
+    host.append(renderer.domElement);
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+    scene.environmentIntensity = .7;
+    // The lamp stays with the viewer, as when you turn a kit in your hand: every side you paint is lit.
+    const lamp = new THREE.DirectionalLight(0xffffff, 1.5);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(2048, 2048);
+    lamp.shadow.normalBias = .02;
+    lamp.shadow.intensity = .75;
+    Object.assign(lamp.shadow.camera, { near: 1, far: 40 });
+    scene.add(lamp, lamp.target);
+    function aim() {
+      bounds.getCenter(lamp.target.position);
+      lamp.position.set(-4, 5, 8).setLength(20).applyQuaternion(camera.quaternion).add(lamp.target.position);
+      renderer.shadowMap.needsUpdate = true;
     }
-    function fail(err){console.error(err);document.querySelector('#loading').textContent='Model gagal dimuat. Jalankan halaman melalui server lokal agar file model dapat diakses.';document.querySelector('#status').textContent='Gagal memuat';}
-    const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null;
-    renderer.domElement.addEventListener('pointerdown',e=>down={x:e.clientX,y:e.clientY});
-    renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(model?[model]:[],true).filter(h=>h.object.isMesh);if(hits.length)choose(hits[0].object);down=null});
-    const resize=()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);resize();
-    renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+    const backdrop = createBackdrop(scene, renderer);
+    function setScene(id) {
+      backdrop.show(id);
+      backdrop.look(camera.position);
+      $('scene').value = id;
+      localStorage.setItem('scene', id);
+    }
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.minDistance = .5; controls.maxDistance = 45;
+    controls.zoomToCursor = true;
+    const painter = createPainter(renderer, camera);
+    const bounds = new THREE.Box3(new THREE.Vector3(-2.5, 0, -1.5), new THREE.Vector3(2.5, 7, 1.5));      // of the model as it stands now
+    controls.addEventListener('end', () => controls.update());      // applies maxTargetRadius to the last step too
+    controls.addEventListener('change', () => { painter.moved(); aim(); backdrop.look(camera.position); });
+    /** Sets the distance of what is under a point of the canvas as the one to zoom to and to turn around. */
+    function focus(x, y) {
+      const at = painter.point(x, y), ahead = camera.getWorldDirection(new THREE.Vector3());
+      if (at) controls.target.copy(camera.position).addScaledVector(ahead, THREE.MathUtils.clamp(at.sub(camera.position).dot(ahead), controls.minDistance, controls.maxDistance));
+    }
+    function goHome() {
+      const half = Math.tan(camera.fov * Math.PI / 360), corner = new THREE.Vector3(), size = bounds.getSize(new THREE.Vector3());
+      bounds.getCenter(controls.target);
+      camera.position.set(.33, .1, .94).normalize().add(controls.target);
+      camera.lookAt(controls.target);
+      const turn = camera.quaternion.clone().invert();
+      let away = 0;                 // just far enough to see every corner of the model's box
+      for (let i = 0; i < 8; i++) {
+        corner.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1).multiply(size).multiplyScalar(.5).applyQuaternion(turn);
+        away = Math.max(away, corner.z + Math.max(Math.abs(corner.y), Math.abs(corner.x) / camera.aspect) / half);
+      }
+      camera.position.sub(controls.target).multiplyScalar(away * 1.03).add(controls.target);
+      controls.update();
+      painter.moved();
+      aim();
+      backdrop.look(camera.position);
+    }
+    new ResizeObserver(() => {
+      const w = host.clientWidth, h = host.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      painter.moved();
+    }).observe(host);
+    renderer.setAnimationLoop(() => renderer.render(scene, camera));
+
+    // ---- poses: parts turn around their joints and take their paint along ----
+    let stand = null, pose = localStorage.getItem('pose') ?? 'stand';      // kept when another model does not know it
+    /** How far every joint of a rig has moved, in the units of the GLB file. */
+    function joints(bones, turns) {
+      const moves = {};
+      for (const [name, { parent, at, level, mirror }] of Object.entries(bones)) {
+        const before = moves[parent] ?? new THREE.Matrix4(), turn = new THREE.Quaternion(), [x, y, z] = turns[name] ?? [0, 0, 0], s = mirror ? -1 : 1;
+        turn.setFromEuler(new THREE.Euler(...[x, y * s, z * s].map(THREE.MathUtils.degToRad), 'YXZ'));
+        if (level && turns[name]) turn.premultiply(new THREE.Quaternion().setFromRotationMatrix(before).invert());
+        moves[name] = before.clone().multiply(new THREE.Matrix4().makeRotationFromQuaternion(turn).setPosition(...at)).multiply(new THREE.Matrix4().makeTranslation(...at.map(v => -v)));
+      }
+      return moves;
+    }
+    /** Puts the open model in the chosen pose, with its lowest part on the floor. */
+    function takePose() {
+      const { bones = {}, poses = {} } = RIGS[MODELS[active].rig] ?? {}, known = Object.keys(POSES).filter(id => id === 'stand' || poses[id]);
+      $('poseBox').hidden = known.length < 2;
+      $('pose').replaceChildren(...known.map(id => new Option(POSES[id], id)));
+      $('pose').value = known.includes(pose) ? pose : 'stand';
+      const turns = poses[$('pose').value] ?? {}, moves = joints(bones, turns), still = new THREE.Matrix4();
+      const toWorld = stand.matrixWorld, toFile = toWorld.clone().invert(), up = new THREE.Matrix4();
+      const boneOf = new Map(parts.map(part => [part, Object.keys(bones).find(name => bones[name].parts.test(part.name.replaceAll('_', ' ')))]));
+      const place = () => painter.pose(part => {
+        const bone = boneOf.get(part);
+        return bone && !bones[bone].still ? up.clone().multiply(toWorld).multiply(moves[bone]).multiply(toFile) : still;
+      });
+      place();
+      up.makeTranslation(0, (turns.lift ?? 0) * toWorld.getMaxScaleOnAxis() - bounds.setFromObject(stand, true).min.y, 0);
+      place();
+      bounds.setFromObject(stand, true);
+      const r = bounds.getSize(new THREE.Vector3()).length() / 2;
+      Object.assign(lamp.shadow.camera, { left: -r, right: r, top: r, bottom: -r }).updateProjectionMatrix();
+      bounds.getCenter(controls.cursor);
+      controls.maxTargetRadius = r;            // zooming and panning cannot lose the model
+      goHome();
+    }
+    function setPose(id) {
+      if (stand && !stroke) { pose = id; localStorage.setItem('pose', id); takePose(); }
+    }
+
+    // ---- storage: paint is kept per model file, so opening the same GLB again brings its paint back ----
+    const dbReady = new Promise((ok, no) => {
+      const req = indexedDB.open('model-paint', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('items');
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => no(req.error);
+    });
+    async function store(mode, action) {
+      const tx = (await dbReady).transaction('items', mode), req = action(tx.objectStore('items'));
+      return new Promise((ok, no) => { tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => no(tx.error); });
+    }
+    const through = (data, stream) => new Response(new Blob([data]).stream().pipeThrough(stream));
+    const paintKey = index => `1/${hash}/${String(index).padStart(5, '0')}`;      // 1: layout version of atlas.mjs
+    const allPaint = () => IDBKeyRange.bound(paintKey(0), paintKey(99999));
+    let pending = 0, saving = Promise.resolve();
+    function save(patches) {
+      if (!patches.length) return;
+      pending++;
+      say('Menyimpan…');
+      saving = saving.then(async () => {
+        for (const patch of patches) {
+          const data = await through(await painter.read(patch), new CompressionStream('gzip')).blob();
+          const { index, width, height } = patch;
+          await store('readwrite', s => s.put({ index, width, height, data }, paintKey(index)));
+        }
+        pending--;
+        if (!pending) say('Tersimpan di browser ini');
+      }).catch(err => {
+        pending--;
+        console.error(err);
+        say('Gagal menyimpan. Cat ini hilang kalau halaman ditutup.', true);
+      });
+    }
+    addEventListener('beforeunload', e => { if (pending) e.preventDefault(); });
+
+    // ---- models ----
+    const PROBLEMS = {
+      'too many triangles': 'Model ini terlalu detail, maksimal 250 ribu segitiga.',
+      'no triangles': 'File ini tidak berisi model.',
+    };
+    let turn = 0;
+    async function open(id, file) {
+      if (stroke) return;
+      let mine = turn;
+      say('Memuat model…');
+      try {
+        let { name, url } = MODELS[id], blob = file;
+        if (id === 'own') {
+          const kept = file ? { name: file.name, blob: file } : await store('readonly', s => s.get('file'));
+          if (!kept) { say(''); return $('file').click(); }
+          ({ name, blob } = kept);
+        } else {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`${url}: ${res.status}`);
+          blob = await res.blob();
+        }
+        mine = ++turn;              // from here on, opening another model replaces this one
+        const data = await blob.arrayBuffer();
+        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+        const { scene: model } = await new GLTFLoader().parseAsync(data, '');
+        while (pending || stroke) await Promise.all([saving, new Promise(requestAnimationFrame)]);
+        if (mine !== turn) return;
+
+        // Any size and origin: stand it in the middle of the floor, at most 7 high and 11 wide.
+        const box = new THREE.Box3().setFromObject(model, true), size = box.getSize(new THREE.Vector3());
+        const scale = 1 / Math.max(size.y / 7, size.x / 11, size.z / 11);
+        stand = new THREE.Group().add(model);
+        stand.scale.setScalar(scale);
+        box.getCenter(stand.position).setY(box.min.y).multiplyScalar(-scale);
+        parts = painter.load(stand);
+        stand.traverse(o => { o.castShadow = o.receiveShadow = true; });
+        scene.add(stand);
+        ready = false;
+        hash = [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
+        active = id;
+        $('modelName').textContent = name;
+        listParts();
+        takePose();
+        refresh();
+        $('loading').hidden = true;
+        await loadPaint(mine, file && { name, blob });
+      } catch (err) {
+        console.error(err);
+        if (mine !== turn) return;
+        if (!parts.length) $('loading').textContent = 'Model gagal dimuat.';
+        say(PROBLEMS[err.message] ?? (id === 'own' ? 'File ini tidak bisa dibuka. Pakai GLB tanpa kompresi Draco atau Meshopt.' : 'Model gagal dimuat. Muat ulang halaman, atau buka file GLB sendiri.'), true);
+      }
+      refresh();
+    }
+    async function loadPaint(mine, file) {
+      try {
+        if (file) await store('readwrite', s => s.put(file, 'file'));
+        const patches = parts.flatMap(p => p.patches), kept = await store('readonly', s => s.getAll(allPaint()));
+        for (const { index, width, height, data } of kept) {
+          const pixels = new Uint8Array(await through(data, new DecompressionStream('gzip')).arrayBuffer());
+          if (mine !== turn) return;
+          if (patches[index]?.width === width && patches[index].height === height) painter.write(patches[index], pixels);
+        }
+        localStorage.setItem('model', active);
+        say(kept.length ? 'Cat sebelumnya dimuat' : `${parts.length} bagian siap dicat`);
+      } catch (err) {
+        console.error(err);
+        say('Hasil sebelumnya tidak bisa dimuat.', true);
+      }
+      if (mine === turn) ready = true;
+    }
+    function listParts() {
+      $('partsList').replaceChildren(...parts.map(part => {
+        const b = Object.assign(document.createElement('button'), { textContent: labelFor(part.name), onclick: () => fill(part) });
+        b.onpointerenter = () => light(part);
+        b.onpointerleave = () => light(null);
+        part.row = b;
+        return b;
+      }));
+    }
+
+    // ---- painting ----
+    const changed = patches => { save(patches); refresh(); };
+    function fill(part) {
+      if (!ready || stroke) return;
+      changed(painter.fill([part], tool === TOOLS.eraser ? null : color));
+    }
+    let lit = null;                 // the part under the cursor is shown darker
+    function light(part) {
+      if (part === lit) return;
+      for (const [p, shade] of [[lit, 1], [part, .6]]) {
+        p?.patches.forEach(({ view }) => view.material.color.setScalar(shade));
+        p?.row.classList.toggle('on', shade < 1);
+      }
+      lit = part;
+    }
+
+    let stroke = null;              // { pointer, x, y }
+    let press = null, spaceHeld = false;
+    const fingers = new Map();      // where each one is
+    const spot = e => { const box = renderer.domElement.getBoundingClientRect(); return { x: e.clientX - box.left, y: e.clientY - box.top }; };
+    // Capture phase: this decides, before the camera controls see the event, whether the drag paints or turns.
+    host.addEventListener('pointerdown', e => {
+      fingers.set(e.pointerId, spot(e));
+      press = { x: e.clientX, y: e.clientY };
+      if (stroke) {                 // a second finger starts a pinch zoom, so take the stroke back
+        painter.cancel();
+        stroke = null;
+        controls.enableRotate = true;
+      }
+      if (fingers.size === 2) {
+        const [a, b] = fingers.values();
+        focus((a.x + b.x) / 2, (a.y + b.y) / 2);
+      }
+      if (!ready || tool === TOOLS.fill || fingers.size > 1 || e.button || spaceHeld || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const at = spot(e), part = painter.pick(at.x, at.y);
+      if (!part) return;
+      controls.enableRotate = false;
+      stroke = { pointer: e.pointerId, ...at };
+      painter.begin({ color: tool === TOOLS.eraser ? null : color, radius: Math.max(.75, tool.size / 2), soft: $('soft').value / 100, only: tool.reach === 'part' ? part : null });
+      painter.line([at]);
+    }, true);
+    host.addEventListener('pointermove', e => {
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, spot(e));
+      if (stroke) {
+        if (stroke.pointer !== e.pointerId) return;
+        const points = (e.getCoalescedEvents?.() ?? []).map(spot);
+        painter.line([{ x: stroke.x, y: stroke.y }, ...points.length ? points : [spot(e)]]);
+        Object.assign(stroke, points.at(-1) ?? spot(e));
+        return;
+      }
+      if (e.pointerType === 'touch' || e.buttons || !ready) return;
+      const { x, y } = spot(e), part = spaceHeld ? null : painter.pick(x, y);
+      host.classList.toggle('paint', !!part && tool !== TOOLS.fill);
+      host.classList.toggle('fill', !!part && tool === TOOLS.fill);
+      light(tool === TOOLS.fill ? part : null);
+    });
+    const release = e => {
+      fingers.delete(e.pointerId);
+      if (stroke?.pointer !== e.pointerId) return false;
+      controls.enableRotate = true;
+      stroke = null;
+      return true;
+    };
+    host.addEventListener('pointerup', e => {
+      if (release(e)) return changed(painter.end());
+      if (tool !== TOOLS.fill || e.button || fingers.size || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 5) return;
+      const { x, y } = spot(e), part = painter.pick(x, y);
+      if (part) fill(part);
+    });
+    host.addEventListener('wheel', e => {
+      if (stroke) { e.preventDefault(); e.stopPropagation(); return; }      // the view stays put under the brush
+      const { x, y } = spot(e);
+      focus(x, y);
+    }, { capture: true, passive: false });
+    host.addEventListener('pointercancel', e => { if (release(e)) painter.cancel(); });
+    host.addEventListener('pointerleave', () => light(null));
+    addEventListener('pointermove', e => {
+      const ring = $('ring').style;
+      ring.display = stroke && e.pointerType !== 'touch' || host.classList.contains('paint') && host.contains(e.target) && !e.buttons ? 'block' : 'none';
+      ring.left = e.clientX + 'px'; ring.top = e.clientY + 'px';
+    });
+
+    // ---- controls ----
+    function refresh() {
+      for (const b of $('tools').children) { b.setAttribute('aria-pressed', TOOLS[b.dataset.id] === tool); b.style.setProperty('--c', color); }
+      for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.id === tool.reach);
+      for (const b of $('models').children) b.setAttribute('aria-pressed', b.dataset.id === active);
+      for (const b of $('palette').children) b.setAttribute('aria-pressed', b.dataset.color === color);
+      for (const el of document.querySelectorAll('.brushOnly')) el.hidden = !tool.size;
+      $('custom').toggleAttribute('data-on', !COLORS[color]);
+      $('colorName').textContent = COLORS[color] ?? 'Warna bebas';
+      $('colorNote').textContent = color;
+      $('hint').textContent = tool.hint;
+      $('partsNote').textContent = tool === TOOLS.eraser ? 'Klik untuk mengembalikan satu bagian.' : 'Klik untuk mengisi satu bagian penuh.';
+      $('undo').disabled = !painter.canUndo();
+      $('reset').disabled = !parts.length;
+    }
+    function setSize(px) {
+      $('size').value = px;         // the slider rounds and keeps it in range
+      tool.size = +$('size').value;
+      $('ring').style.width = $('ring').style.height = tool.size + 'px';
+    }
+    function setTool(id) {
+      if (stroke) return;
+      tool = TOOLS[id];
+      $('ring').style.display = 'none';
+      if (tool.size) setSize(tool.size);
+      refresh();
+    }
+    const pick = c => {
+      if (stroke) return;
+      if (tool === TOOLS.eraser) setTool('brush');
+      color = c;
+      refresh();
+    };
+    const button = (box, id, name, onclick, html) => {
+      const b = Object.assign(document.createElement('button'), html ? { innerHTML: html, onclick } : { textContent: name, onclick });
+      b.dataset.id = id;
+      $(box).append(b);
+    };
+    for (const [id, { name }] of Object.entries(TOOLS)) button('tools', id, name, () => setTool(id), `<i></i><span>${name}</span>`);
+    for (const [id, name] of Object.entries(REACH)) button('modes', id, name, () => { tool.reach = id; refresh(); });
+    for (const [id, { name }] of Object.entries(MODELS)) button('models', id, name, () => { if (id !== active) open(id); });
+    for (const [c, name] of Object.entries(COLORS)) {
+      const b = Object.assign(document.createElement('button'), { title: name, onclick: () => pick(c) });
+      b.dataset.color = c; b.style.setProperty('--c', c); b.setAttribute('aria-label', name);
+      $('palette').append(b);
+    }
+    for (const [id, name] of Object.entries(SCENES)) $('scene').append(new Option(name, id));
+    $('scene').onchange = e => setScene(e.target.value);
+    $('pose').onchange = e => setPose(e.target.value);
+    $('custom').oninput = e => pick(e.target.value);
+    $('size').oninput = e => setSize(e.target.value);
+    $('openFile').onclick = () => $('file').click();
+    $('file').onchange = e => { if (e.target.files[0]) open('own', e.target.files[0]); e.target.value = ''; };
+    $('home').onclick = goHome;
+    $('reset').onclick = () => { if (ready && !stroke) changed(painter.fill(parts, null)); };
+    const undo = () => { if (ready && !stroke && painter.canUndo()) changed(painter.undo()); };
+    $('undo').onclick = undo;
+    addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z') { e.preventDefault(); return undo(); }
+      const way = { '-': -1, '_': -1, '+': 1, '=': 1 }[e.key];
+      if (way && tool.size && !stroke && !e.metaKey && !e.ctrlKey && !e.altKey) setSize(tool.size + way * Math.max(1, tool.size * .12));
+      // Only over the model: elsewhere Space must still press the focused button.
+      if (e.code === 'Space' && (spaceHeld || host.matches(':hover'))) {
+        e.preventDefault();
+        spaceHeld = true;
+        if (!stroke) { host.classList.remove('paint', 'fill'); $('ring').style.display = 'none'; light(null); }
+      }
+    });
+    addEventListener('keyup', e => { if (e.code === 'Space' && spaceHeld) { e.preventDefault(); spaceHeld = false; } });
+    addEventListener('blur', () => { spaceHeld = false; });
+
+    setTool('brush');
+    const place = localStorage.getItem('scene');
+    setScene(SCENES[place] ? place : 'studio');
+    const last = localStorage.getItem('model');
+    open(MODELS[last] ? last : 'badak');
   </script>
 </body>
 </html>

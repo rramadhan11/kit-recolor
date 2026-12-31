@@ -1,4 +1,4 @@
-# Serves the paint tool inside the container. TLS, compression and security
+# Serves both pages inside the container. TLS, compression and security
 # headers happen in the Caddy that fronts the VPS.
 {
 	admin off
@@ -9,5 +9,6 @@
 	header Cache-Control "no-cache"
 	file_server {
 		index paint.html
+		precompressed gzip
 	}
 }

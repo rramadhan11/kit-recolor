@@ -4,3 +4,10 @@
 /blender/backup/
 # Reference video, not project source
 /blender/*.mp4
+__pycache__/
+# The owner's own models and the scripts that build them: this repository is public
+/badak_*.glb
+/owl_robot.glb
+/blender/badak_*
+/blender/owl_robot*
+/blender/shapes.py
