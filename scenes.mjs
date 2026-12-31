@@ -76,17 +76,23 @@ function studio(group) {
 }
 
 function hangar(group) {
-  const HALF = 14, HIGH = 14.5, STEEL = 0x8b9093, DARK = 0x4a4e51, PALE = 0xb9bdbf, YELLOW = 0xd9a520, LAMP = 0xfdfcf4;
-  const floor = drawn(2048, (ctx, size) => {
-    const unit = size / (HALF * 2), mid = size / 2;
+  const HALF = 14, LONG = 56, HIGH = 14.5, STEEL = 0x8b9093, DARK = 0x4a4e51, PALE = 0xb9bdbf, YELLOW = 0xd9a520, LAMP = 0xfdfcf4;
+  const floor = (half, paint) => new THREE.MeshBasicMaterial({ toneMapped: false, map: drawn(2048, (ctx, size) => {
+    const unit = size / (half * 2), mid = size / 2;
     ctx.fillStyle = '#83888b'; ctx.fillRect(0, 0, size, size);
     speckle(ctx, size, 5000, 7, .035);
-    ctx.lineWidth = 3;
-    for (let i = 0; i <= 7; i++) for (const [x, y, w, h] of [[i * 4 * unit, 0, 0, size], [0, i * 4 * unit, size, 0]]) {      // slabs
+    ctx.lineWidth = .04 * unit;
+    for (let at = 0; at <= half * 2; at += 4) for (const [x, y, w, h] of [[at * unit, 0, 0, size], [0, at * unit, size, 0]]) {      // slabs
       ctx.strokeStyle = '#5f6467'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.stroke();
     }
     ctx.fillStyle = '#d9a520';      // the lane to the door
     for (const x of [-5.4, 5.2]) ctx.fillRect(mid + x * unit, 0, .2 * unit, size);
+    paint?.(ctx, mid, unit);
+    const light = ctx.createRadialGradient(mid, mid, 0, mid, mid, HALF * 1.3 * unit);
+    light.addColorStop(0, 'rgba(255,255,255,.16)'); light.addColorStop(.45, 'rgba(255,255,255,0)'); light.addColorStop(1, 'rgba(0,0,0,.5)');
+    ctx.fillStyle = light; ctx.fillRect(0, 0, size, size);
+  }) });
+  const stand = floor(HALF, (ctx, mid, unit) => {
     ctx.fillStyle = '#777c7f'; ctx.beginPath(); ctx.arc(mid, mid, 6.1 * unit, 0, 7); ctx.fill();
     hazardRing(ctx, mid, mid, 6.1 * unit, .38 * unit);
     ctx.strokeStyle = '#5f6467'; ctx.lineWidth = 3;
@@ -94,26 +100,24 @@ function hangar(group) {
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(mid + Math.cos(a) * 2.4 * unit, mid + Math.sin(a) * 2.4 * unit); ctx.lineTo(mid + Math.cos(a) * 5.9 * unit, mid + Math.sin(a) * 5.9 * unit); ctx.stroke(); }
     ctx.fillStyle = '#e4e6e6'; ctx.font = `700 ${.8 * unit}px ${DIN}`; ctx.textAlign = 'center';
     ctx.fillText('HANGGAR 03', mid, mid + 7.4 * unit);
-    const light = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid * 1.3);
-    light.addColorStop(0, 'rgba(255,255,255,.16)'); light.addColorStop(.45, 'rgba(255,255,255,0)'); light.addColorStop(1, 'rgba(0,0,0,.5)');
-    ctx.fillStyle = light; ctx.fillRect(0, 0, size, size);
   });
-  group.add(flat(new THREE.PlaneGeometry(HALF * 2, HALF * 2), new THREE.MeshBasicMaterial({ map: floor, toneMapped: false })), shade(HALF, .38));
+  // Floor, walls and roof go on past the corners: a camera that has backed out through a hidden wall still sees a hall.
+  group.add(flat(new THREE.PlaneGeometry(HALF * 2, HALF * 2), stand), flat(new THREE.PlaneGeometry(LONG * 2, LONG * 2), floor(LONG), -.03), shade(HALF, .38));
 
   const next = random(11);
   /** One wall, seen from inside: it stands at z = 0 and its fittings come forward. */
   function wall(turn, fit) {
     const k = kit(['#9aa0a3', .16]);
-    k.box(0, HIGH / 2, -.1, HALF * 2, HIGH, .2, 0x7a7f82);
-    for (let x = -HALF + .7; x < HALF; x += 1.4) k.box(x, HIGH / 2, .06, .12, HIGH, .12, STEEL);                  // cladding
-    for (const y of [.35, 3.4, 9.8, 13.9]) k.box(0, y, .14, HALF * 2, .3, .22, DARK);
-    for (const x of [-HALF + .4, -7, 7, HALF - .4]) {                                                              // columns
+    k.box(0, HIGH / 2, -.1, LONG * 2, HIGH, .2, 0x7a7f82);
+    for (let x = -LONG + .7; x < LONG; x += 1.4) k.box(x, HIGH / 2, .06, .12, HIGH, .12, STEEL);                  // cladding
+    for (const y of [.35, 3.4, 9.8, 13.9]) k.box(0, y, .14, LONG * 2, .3, .22, DARK);
+    for (const x of [7, HALF - .4, 21, 28, 35, 42, 49].flatMap(x => [-x, x])) {                                                              // columns
       k.box(x, HIGH / 2, .5, .16, HIGH, .9, PALE);
       for (const z of [.08, .95]) k.box(x, HIGH / 2, z, .7, HIGH, .12, STEEL);
       for (let i = 0; i < 6; i++) k.box(x, .16 + i * .3, 1.02, .72, .15, .04, i % 2 ? 0x26282a : YELLOW);
     }
-    for (let x = -10.5; x <= 10.5; x += 7) k.box(x, 11.8, .1, 5.2, 1.5, .1, LAMP, { glow: true });                // high windows
-    for (let x = -10.5; x <= 10.5; x += 7) for (let i = -2; i <= 2; i++) k.box(x + i * 1.04, 11.8, .18, .08, 1.6, .08, DARK);
+    for (let x = -52.5; x <= 52.5; x += 7) k.box(x, 11.8, .1, 5.2, 1.5, .1, LAMP, { glow: true });                // high windows
+    for (let x = -52.5; x <= 52.5; x += 7) for (let i = -2; i <= 2; i++) k.box(x + i * 1.04, 11.8, .18, .08, 1.6, .08, DARK);
     fit(k);
     const side = new THREE.Group().add(k.mesh());
     side.rotation.y = turn;
@@ -159,19 +163,19 @@ function hangar(group) {
     for (const x of [-4.3, 4.3]) for (const y of [2.3, 6.6]) k.box(x, y, 2.95, .1, 5.7, .1, STEEL, { tilt: x < 0 ? 46 : -46 });
     for (let y = .3; y < 9; y += .4) k.box(0, y, 3.2, .7, .06, .06, YELLOW);
     for (const x of [-.36, .36]) k.box(x, 4.7, 3.2, .07, 9.4, .07, YELLOW);
-    for (const [y, r, hex] of [[5.9, .3, 0x8b4038], [6.4, .22, PALE], [10.6, .4, STEEL]]) k.box(0, y, .4, HALF * 2, r, r, hex);
+    for (const [y, r, hex] of [[5.9, .3, 0x8b4038], [6.4, .22, PALE], [10.6, .4, STEEL]]) k.box(0, y, .4, LONG * 2, r, r, hex);
     for (let x = -5.2; x < 6; x += 2.6 + next()) k.box(x, .8, 1.2, 1.3, 1.6, .8, [0x5d6b5a, DARK, PALE][Math.floor(next() * 3)]);
     for (const x of [-10.4, 10.4]) crates(k, x);
   });
   wall(Math.PI, k => { for (const x of [-9, 0, 9]) crates(k, x); });
 
   const roof = kit(['#9aa0a3', .1]);
-  roof.box(0, HIGH + .1, 0, HALF * 2, .2, HALF * 2, 0x9ca1a4);
-  for (let z = -11.2; z <= 11.2; z += 5.6) {
-    for (const y of [HIGH - .2, HIGH - 1.4]) roof.box(0, y, z, HALF * 2, .2, .3, STEEL);
-    for (let x = -HALF + .7, i = 0; x < HALF; x += 1.4, i++) roof.box(x, HIGH - .8, z, .1, 1.7, .1, STEEL, { tilt: i % 2 ? 48 : -48 });
+  roof.box(0, HIGH + .1, 0, LONG * 2, .2, LONG * 2, 0x9ca1a4);
+  for (let z = -50.4; z < 51; z += 5.6) {
+    for (const y of [HIGH - .2, HIGH - 1.4]) roof.box(0, y, z, LONG * 2, .2, .3, STEEL);
+    for (let x = -LONG + .7, i = 0; x < LONG; x += 1.4, i++) roof.box(x, HIGH - .8, z, .1, 1.7, .1, STEEL, { tilt: i % 2 ? 48 : -48 });
   }
-  for (let z = -8.4; z <= 8.4; z += 5.6) for (const x of [-8.4, -2.8, 2.8, 8.4]) roof.box(x, HIGH - .5, z, 3.4, .12, .8, LAMP, { glow: true });
+  for (let z = -47.6; z < 48; z += 5.6) for (let x = -47.6; x < 48; x += 5.6) roof.box(x, HIGH - .5, z, 3.4, .12, .8, LAMP, { glow: true });
   const top = roof.mesh();
   top.userData.hide = eye => eye.y > HIGH - 1.6;
   group.add(top);

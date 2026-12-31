@@ -18,7 +18,7 @@ for test in recolor.test.js atlas.test.mjs poses.test.mjs; do node "$test"; done
 echo "shipping to $HOST:$DIR"
 # Only what the site needs: not the Wing Zero model or the Blender files. COPYFILE_DISABLE keeps
 # macOS tar from adding ._ metadata files.
-COPYFILE_DISABLE=1 tar -cf - paint.html index.html style.css recolor.js atlas.mjs paint3d.mjs poses.mjs scenes.mjs \
+COPYFILE_DISABLE=1 tar -cf - paint.html index.html style.css recolor.js logo.svg logo.png robot-plain.webp robot-painted.webp atlas.mjs paint3d.mjs poses.mjs scenes.mjs \
   badak_robot.glb badak_ksatria.glb owl_robot.glb deploy |
   ssh "$HOST" "mkdir -p '$DIR' && tar -x -C '$DIR' --warning=no-unknown-keyword"
 

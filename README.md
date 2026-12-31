@@ -1,4 +1,4 @@
-# Gundam Color Lab prototype
+# Kit Color Lab
 
 Two browser tools for trying out paint schemes: one paints on photos of your own kit, the other paints on a 3D model.
 
@@ -20,7 +20,7 @@ To put both pages on the VPS (<https://kit-recolor.gemps.my.id>, without the Win
 
 ## Look
 
-`style.css` is shared by both pages. The interface is neutral gray so the paint is the only color on screen, and the palette is drawn as a model-kit runner. Lettering is DIN, which ships with macOS, iOS and Windows; other systems fall back to a narrow sans.
+`style.css` is shared by both pages and draws a hangar console: graphite plates with cut-off corners, keys that go down when pressed, and the palette as a model-kit runner. The console itself is neutral gray; its only light (`--lit`) is a brighter version of the chosen paint (`--c`, set by `refresh()` in each page), while the bar above the color name shows the paint exactly. On the 3D page the plates float over the scene and `centre()` moves the middle of the picture into the space they leave free. Browsers without `corner-shape` get rounded corners. `robot-plain.webp` and `robot-painted.webp`, shown before a photo is chosen, are pictures of the "Badak ksatria" model. `logo.svg` is the tab icon and, through its `k` group, the mark in the header, where the painted plate takes the chosen paint; `logo.png` is the same mark for browsers and home screens that need a picture. Lettering is DIN, which ships with macOS, iOS and Windows; other systems fall back to a narrow sans.
 
 ## Paint a 3D model
 

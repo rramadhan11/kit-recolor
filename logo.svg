@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path fill="#2a2c2f" d="M12 0H52L64 12V52L52 64H12L0 52V12Z"/>
+  <!-- A K of three armour plates, one of them painted. The page header shows only this group, with that plate in the chosen paint. -->
+  <g id="k">
+    <path fill="#d3d7da" d="M10 16 16 10H25V54H16L10 48ZM29 34H40L54 46.5V54H42L29 42.5Z"/>
+    <path fill="var(--lit,#ff8b36)" d="M29 30V21.5L42 10H54V17.5L40 30Z"/>
+  </g>
+</svg>

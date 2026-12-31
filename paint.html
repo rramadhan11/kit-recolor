@@ -3,63 +3,85 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cat Foto Kit | Gundam Color Lab</title>
-  <link rel="stylesheet" href="style.css?v=2" />
+  <title>Cat Foto Kit | Kit Color Lab</title>
+  <meta name="description" content="Coba warna Gunpla dan model kit lain di foto kit kamu sendiri sebelum dicat. Foto tidak diunggah." />
+  <link rel="icon" href="logo.png" sizes="180x180" />
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <style>
-    .stage{grid-area:stage;display:flex;min-width:0;min-height:0;background:var(--desk)}
+    .stage{grid-area:stage;display:flex;min-width:0;min-height:0}
     #scroller{position:relative;flex:1;min-width:0;min-height:0;overflow:auto;display:grid;place-items:safe center}
-    #sheet{position:relative;touch-action:pinch-zoom;cursor:none;background:#fff;box-shadow:0 1px 4px #0004}
+    #sheet{position:relative;touch-action:pinch-zoom;cursor:none;background:#fff;box-shadow:0 0 0 1px #0004,0 18px 34px -12px #000a}
     #sheet canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     #sheet.pen{cursor:crosshair}
     #scroller.pan,#scroller.pan #sheet{cursor:grab}
     #scroller.pan:active,#scroller.pan:active #sheet{cursor:grabbing}
-    #drop{position:relative;display:grid;align-content:end;gap:6px;width:min(440px,calc(100% - 32px));aspect-ratio:4/3;padding:24px;background:#fff;box-shadow:0 1px 4px #0004}
-    #drop:hover,#drop:focus-within{outline:2px solid var(--ink);outline-offset:4px}
-    #drop b{font-size:30px;line-height:1.05}
-    #drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 
-    aside{grid-area:side;display:flex;flex-direction:column;gap:12px;padding:12px 16px 16px 12px;overflow:auto}
-    #colorName{margin:0;font-size:22px;line-height:1.1}
+    /* Before there is a photo: a robot that is painted up to the cursor. */
+    @property --cut{syntax:"<percentage>";inherits:true;initial-value:55%}
+    #drop{position:relative;width:min(1060px,100%);height:min(700px,100%);min-height:300px;color:var(--ink);transition:--cut .25s var(--glide);animation:coat 1.6s .3s var(--glide) backwards}
+    @keyframes coat{from{--cut:0%}}
+    #drop img{position:absolute;inset:0;width:100%;height:calc(100% - 122px);object-fit:contain}
+    #drop img:first-child{filter:drop-shadow(0 16px 14px #0005)}
+    #drop img+img{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+    #drop::before{content:"";position:absolute;z-index:1;inset:0 auto 122px var(--cut);width:3px;margin-left:-1px;background:linear-gradient(transparent,var(--ink) 20% 80%,transparent)}
+    #drop div{position:absolute;inset:auto 16px 26px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 18px;padding:14px 20px;color:var(--text)}
+    #drop b{font-size:28px;line-height:1.05}
+    #drop .btn{display:grid;place-items:center;grid-area:1/2/3;min-height:44px;padding:0 22px;font-size:17px;background:var(--lit);color:var(--ink)}
+    #drop:hover .btn{filter:brightness(1.12)}
+    #drop:active .btn{transform:translateY(2px)}
+    #drop:focus-within .btn{outline:3px solid var(--text);outline-offset:3px}
+    #drop input{position:absolute;z-index:2;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+
+    .side{align-self:start;max-height:100%;overflow:auto}
     #palette{grid-template-columns:1fr 1fr}
-
     @media(max-width:700px){
-      aside{padding:12px 14px;overflow:visible}
+      .side{align-self:auto;max-height:none;overflow:visible}
       #palette{grid-template-columns:repeat(6,1fr)}
+      #palette button::before{inset:9px 7px}
+      #drop img{height:calc(100% - 182px)}
+      #drop::before{bottom:182px}
+      #drop div{grid-template-columns:1fr;inset-inline:0}
+      #drop .btn{grid-area:auto;margin-top:6px}
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Gundam Color Lab</h1>
+    <h1><svg viewBox="10 10 44 44" aria-hidden="true"><use href="logo.svg#k" /></svg>Kit Color Lab</h1>
     <nav><a href="paint.html" aria-current="page">Cat foto kit</a><a href="index.html">Cat model 3D</a></nav>
     <span id="status" role="status"></span>
     <button class="btn" id="export">Simpan PNG</button>
   </header>
   <main>
-    <section class="opts" aria-label="Pengaturan alat">
+    <section class="opts plate" aria-label="Pengaturan alat">
       <label class="group"><span>Ukuran <kbd>-</kbd><kbd>+</kbd></span><input type="range" id="size" min="1" max="160" aria-label="Ukuran" /></label>
       <label class="group" id="softRow"><span>Tepi lembut</span><input type="range" id="soft" min="0" max="100" value="30" /></label>
       <div class="switch" id="modes"></div>
       <div class="group" id="finishBox"><p class="note">Sapukan di foto, atau</p><button class="btn" id="coatAll">Terapkan ke semua cat</button></div>
       <p class="note" id="penHint">Tahan <kbd>Shift</kbd> saat menarik pen untuk garis lurus.</p>
     </section>
-    <section class="rail" aria-label="Alat">
+    <section class="rail plate" aria-label="Alat">
       <div id="tools"></div>
       <button class="quiet" id="undo">Urungkan</button>
     </section>
     <section class="stage">
       <div id="scroller">
-        <label id="drop"><b>Pilih foto kit kamu</b><span class="note">Klik atau tarik foto ke sini. Foto tetap di browser ini, tidak diunggah.</span>
-          <input type="file" id="file" accept="image/*" /></label>
+        <label id="drop">
+          <img src="robot-plain.webp" alt="" /><img src="robot-painted.webp" alt="" />
+          <div class="plate"><b>Coba cat di foto kit kamu</b><span class="btn">Pilih foto</span><p class="note">Klik atau tarik foto ke sini. Foto tetap di browser ini, tidak diunggah.</p></div>
+          <input type="file" id="file" accept="image/*" />
+        </label>
         <div id="sheet" hidden></div>
       </div>
     </section>
-    <aside aria-label="Warna">
-      <div><h2 id="colorName"></h2><p class="note" id="colorNote"></p></div>
+    <aside class="side plate" aria-label="Warna">
+      <div class="now"><h2 id="colorName"></h2><p class="note" id="colorNote"></p></div>
       <div class="runner" id="palette"></div>
-      <label class="free">Warna bebas <input type="color" id="custom" value="#397be5" /></label>
+      <label class="free">Warna bebas <input type="color" id="custom" value="#ff8b36" /></label>
     </aside>
-    <section class="foot" aria-label="Tampilan ini">
+    <section class="foot plate" aria-label="Tampilan ini">
       <div class="switch" id="tabs"></div>
       <button class="quiet" id="replace">Ganti foto</button>
       <button class="quiet" id="reset">Reset semua</button>
@@ -80,7 +102,7 @@
     // What the user draws. `paint` (what is shown) is computed from color + coat by Recolor.render.
     const LAYERS = ['color', 'coat', 'ink'];
     const TOOLS = {
-      brush: { name: 'Cat', size: 36, color: '#397be5' },
+      brush: { name: 'Cat', size: 36, color: '#ff8b36' },
       pen: { name: 'Pen', size: 3, color: '#000000' },
       finish: { name: 'Finishing', size: 60, mode: 'matte', modes: { matte: 'Matte', glossy: 'Glossy', none: 'Tanpa' } },
       eraser: { name: 'Hapus', size: 36, mode: 'paint', modes: { paint: 'Cat & finishing', ink: 'Garis pen' } },
@@ -171,6 +193,8 @@
     }
     function refresh() {
       const v = views[active];
+      document.documentElement.style.setProperty('--c', tool.color ?? '');      // tools without a colour leave the gray of style.css
+      $('colorName').parentNode.toggleAttribute('data-none', !tool.color);
       for (const id of ['reset', 'replace', 'export', 'coatAll']) $(id).disabled = !v;
       $('undo').disabled = !v?.undo.length;
       for (const b of $('tools').children) {
@@ -425,6 +449,7 @@
     }
     $('custom').oninput = e => pick(e.target.value);
     $('zoom').oninput = refresh;
+    $('drop').onpointermove = e => $('drop').style.setProperty('--cut', e.offsetX / $('drop').offsetWidth * 100 + '%');
     $('file').onchange = e => { openPhoto(e.target.files[0]); e.target.value = ''; };
     $('replace').onclick = () => {
       if (views[active].painted && !confirm('Ganti foto? Warna di tampilan ini akan hilang.')) return;

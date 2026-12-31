@@ -294,7 +294,8 @@ export function createPainter(renderer, camera) {
     v.copy(center).applyMatrix4(sheet.matrix).applyMatrix4(camera.matrixWorldInverse);
     const depth = -v.z, unit = 1 / strokeMaterial.uniforms.pixelSize.value;
     if (depth <= radius) return depth > -radius;
-    const x = size.x / 2 + v.x / depth * unit, y = size.y / 2 + v.y / depth * unit;
+    const [,,,,,,,, right, up] = camera.projectionMatrix.elements;      // the view need not be centred on the canvas
+    const x = size.x / 2 * (1 - right) + v.x / depth * unit, y = size.y / 2 * (1 - up) + v.y / depth * unit;
     const across = radius * unit * (1 + Math.hypot(v.x, v.y) / depth) / (depth - radius);
     const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / Math.max(dx * dx + dy * dy, 1e-6)));
     return Math.hypot(x - a.x - dx * t, y - a.y - dy * t) < across + stroke.radius;
